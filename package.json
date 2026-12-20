@@ -1,0 +1,47 @@
+{
+  "name": "winter-shelf",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": "^22.12.0 || ^24.0.0 || >=26.0.0"
+  },
+  "workspaces": [
+    "apps/web",
+    "infra"
+  ],
+  "scripts": {
+    "dev": "npm run dev --workspace apps/web",
+    "build": "npm run build --workspace apps/web",
+    "typecheck": "npm run typecheck --workspaces",
+    "test": "vitest run",
+    "test:cloud": "node scripts/verify-cloud.mjs",
+    "synth": "npm run synth --workspace infra --",
+    "bootstrap": "npm run bootstrap --workspace infra --",
+    "deploy": "npm run deploy --workspace infra --",
+    "configure:web": "node scripts/configure-web.mjs",
+    "deploy:web": "node scripts/deploy-web.mjs",
+    "demo:prepare": "node scripts/prepare-demo.mjs setup",
+    "demo:check": "node scripts/prepare-demo.mjs check",
+    "test:web": "node scripts/verify-web.mjs",
+    "test:autocomplete": "node scripts/verify-autocomplete.mjs",
+    "test:nearby": "tsx scripts/verify-nearby.mts",
+    "backfill:nearby": "tsx scripts/backfill-nearby.mts",
+    "test:discovery": "node scripts/verify-discovery.mjs",
+    "backfill:discovery": "node scripts/backfill-discovery.mjs",
+    "test:coordination": "node scripts/verify-coordination.mjs",
+    "test:journey": "node scripts/verify-journey.mjs",
+    "backfill:journey": "node scripts/backfill-journey.mjs",
+    "test:notifications": "node scripts/verify-notifications.mjs",
+    "test:extensions": "node scripts/verify-extensions.mjs",
+    "test:waitlist": "node scripts/verify-waitlist.mjs",
+    "test:offers": "node scripts/verify-waitlist-offers.mjs",
+    "test:preferences": "node scripts/verify-waitlist-offers.mjs --preferences"
+  },
+  "devDependencies": {
+    "@types/node": "^22.19.0",
+    "esbuild": "^0.25.12",
+    "typescript": "^5.9.3",
+    "vitest": "^5.1.2"
+  }
+}

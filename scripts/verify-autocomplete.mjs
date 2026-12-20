@@ -1,0 +1,30 @@
+import assert from 'node:assert/strict';
+import { readFile, writeFile } from 'node:fs/promises';
+const stack = JSON.parse(await readFile(new URL('../cdk-outputs.json', import.meta.url), 'utf8')).WinterShelf;
+const passed = [];
+async function call(path, body, expected = 200) {
+  const result = await fetch(`${stack.ApiUrl}/locations/${path}`, { method: body ? 'POST' : 'GET', ...(body ? { headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(20000) });
+  assert.equal(result.status, expected, `${path}: HTTP ${result.status}`);
+  assert.match(result.headers.get('cache-control') ?? '', /no-store/);
+  return result.json();
+}
+const pass = label => { passed.push(label); console.log(`PASS ${label}`); };
+const state = (await call('suggestions?field=state&q=Maha')).suggestions.find(row => row.value === 'Maharashtra');
+assert.ok(state); pass('State suggestions are available without signing in');
+assert.equal((await call('selection', { field: 'state', id: state.id })).value, state.value);
+pass('Selected state resolves to a persistable label');
+const cities = (await call('suggestions?field=city&q=Mum&state=Maharashtra')).suggestions;
+const city = cities.find(row => row.value === 'Mumbai'); assert.ok(city);
+assert.ok(cities.every(row => row.label.includes('Maharashtra')));
+assert.equal((await call('selection', { field: 'city', id: city.id, state: 'Maharashtra' })).value, city.value);
+pass('City suggestions and selection stay within their chosen state');
+const areas = (await call('suggestions?field=area&q=Andh&state=Maharashtra&city=Mumbai')).suggestions;
+const area = areas.find(row => row.value.startsWith('Andheri')); assert.ok(area);
+assert.ok(areas.every(row => row.label.includes('Mumbai, Maharashtra')));
+assert.equal((await call('selection', { field: 'area', id: area.id, state: 'Maharashtra', city: 'Mumbai' })).value, area.value);
+pass('Neighborhood suggestions include suburbs and resolve within the chosen city');
+await call('selection', { field: 'area', id: area.id, state: 'Maharashtra', city: 'Pune' }, 400);
+await call('suggestions?field=city&q=Mum', undefined, 400);
+await call('suggestions?field=state&q=M', undefined, 400);
+pass('Foreign-city selections and incomplete queries are rejected');
+await writeFile(new URL('../artifacts/autocomplete-verification.json', import.meta.url), JSON.stringify({ checkedAt: new Date().toISOString(), apiUrl: stack.ApiUrl, passed, note: 'Stateless checks. No profiles or listings were created; autocomplete results and place IDs are not recorded.' }, null, 2));
